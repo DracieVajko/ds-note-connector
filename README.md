@@ -149,3 +149,14 @@ await api.close();
 - [docs/AUTH.md](docs/AUTH.md) — connection modes, login, 2FA
 - [docs/VERIFIED.md](docs/VERIFIED.md) — what has actually been exercised
 - [variants/mcp/README.md](variants/mcp/README.md) — wiring it into an MCP client
+
+## Choose your AI platform
+
+| Platform | Transport | Entry point | Auth |
+| --- | --- | --- | --- |
+| Cindy | native plugin | plugin/ | Cindy vault |
+| Claude Code / Codex / Cursor | stdio MCP | ariants/mcp/server.mjs | env vars |
+| ChatGPT Web | stdio via official OpenAI tunnel | integrations/chatgpt/README.md | tunnel + env vars |
+| Claude Web | Streamable HTTP | ariants/http/server.mjs | bearer token + HTTPS |
+
+See integrations/chatgpt/README.md and integrations/claude-web/README.md.

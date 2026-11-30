@@ -13,23 +13,22 @@
  * Configuration, in precedence order:
  *   1. --config <path to a JSON file>
  *   2. environment variables (see variants/mcp/README.md)
+ *
+ * Protocol dispatch lives in dispatch.mjs so the optional Streamable HTTP
+ * transport exposes exactly the same tools and behaviour.
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createNoteStation } from '../../core/index.mjs';
-import { VERSION } from '../../core/version.mjs';
-import { createToolCatalog } from '../../core/tools.mjs';
+import { createMcpDispatcher, validateConfig } from './dispatch.mjs';
 
-const SERVER_INFO = { name: 'ds-note-connector', version: VERSION };
-const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
-const DEFAULT_PROTOCOL = SUPPORTED_PROTOCOLS[0];
+export { validateConfig };
 
 function log(...args) {
   // stdout belongs to the protocol; diagnostics go to stderr.
   console.error('[ds-note]', ...args);
 }
 
-function readConfigFromArgs(argv) {
+export function readConfigFromArgs(argv) {
   const index = argv.indexOf('--config');
   if (index === -1) return null;
   const path = argv[index + 1];
@@ -37,7 +36,7 @@ function readConfigFromArgs(argv) {
   return JSON.parse(readFileSync(path, 'utf8'));
 }
 
-function configFromEnv(env = process.env) {
+export function configFromEnv(env = process.env) {
   const bool = (value, fallback = false) =>
     value === undefined ? fallback : /^(1|true|yes|on)$/i.test(String(value));
 
@@ -81,100 +80,10 @@ function configFromEnv(env = process.env) {
   return config;
 }
 
-export function validateConfig(config) {
-  const missing = [];
-  if (!config.account) missing.push('DS_NOTE_ACCOUNT');
-  if (config.password === undefined) missing.push('DS_NOTE_PASSWORD');
-  if (config.mode === 'auto' && !config.hosts?.length && !config.quickConnectId) {
-    missing.push('DS_NOTE_HOSTS (or DS_NOTE_QUICKCONNECT as the fallback)');
-  }
-  if (config.mode === 'direct' && !config.host) missing.push('DS_NOTE_HOST (or DS_NOTE_URL)');
-  if ((config.mode === 'quickconnect' || config.mode === 'portal') && !config.quickConnectId) {
-    missing.push('DS_NOTE_QUICKCONNECT');
-  }
-  if (missing.length > 0) {
-    throw new Error(
-      `Note Station is not configured. Missing: ${missing.join(', ')}. ` +
-        'See variants/mcp/README.md for the full list.',
-    );
-  }
-}
-
 export function startServer({ config, stdin = process.stdin, write } = {}) {
   const emit = write ?? ((line) => process.stdout.write(line));
   const send = (message) => emit(`${JSON.stringify(message)}\n`);
-  const reply = (id, result) => send({ jsonrpc: '2.0', id, result });
-  const replyError = (id, code, message, data) =>
-    send({ jsonrpc: '2.0', id, error: { code, message, ...(data ? { data } : {}) } });
-
-  let apiPromise = null;
-  let lastError = null;
-
-  const getApi = async () => {
-    if (!apiPromise) {
-      validateConfig(config);
-      apiPromise = createNoteStation({
-        ...config,
-        logger: { debug: () => {}, warn: (message) => log(message) },
-      }).catch((error) => {
-        lastError = error;
-        apiPromise = null; // let the next call try again
-        throw error;
-      });
-    }
-    return apiPromise;
-  };
-
-  const catalog = createToolCatalog({ getApi, allowRaw: config.allowRaw === true });
-
-  const handle = async (message) => {
-    const { id, method, params } = message;
-    const isNotification = id === undefined || id === null;
-
-    switch (method) {
-      case 'initialize': {
-        const requested = params?.protocolVersion;
-        const protocolVersion = SUPPORTED_PROTOCOLS.includes(requested) ? requested : DEFAULT_PROTOCOL;
-        reply(id, {
-          protocolVersion,
-          capabilities: { tools: { listChanged: false } },
-          serverInfo: SERVER_INFO,
-          instructions:
-            "Synology Note Station on the user's own NAS. Search before reading, read before editing, " +
-            'and treat delete as "move to the recycle bin". Note bodies are Markdown here, HTML on the server.',
-        });
-        return;
-      }
-      case 'notifications/initialized':
-      case 'initialized':
-        return;
-      case 'ping':
-        if (!isNotification) reply(id, {});
-        return;
-      case 'tools/list':
-        reply(id, { tools: catalog.listForProtocol() });
-        return;
-      case 'tools/call': {
-        const name = params?.name;
-        const args = params?.arguments ?? {};
-        const outcome = await catalog.invoke(name, args);
-        reply(id, {
-          content: [{ type: 'text', text: JSON.stringify(outcome.ok ? outcome.result : outcome, null, 2) }],
-          isError: !outcome.ok,
-        });
-        return;
-      }
-      case 'resources/list':
-        reply(id, { resources: [] });
-        return;
-      case 'prompts/list':
-        reply(id, { prompts: [] });
-        return;
-      default:
-        if (isNotification) return;
-        replyError(id, -32601, `method not found: ${method}`);
-    }
-  };
+  const dispatcher = createMcpDispatcher({ config, log });
 
   let buffer = '';
   stdin.setEncoding('utf8');
@@ -189,29 +98,33 @@ export function startServer({ config, stdin = process.stdin, write } = {}) {
       try {
         message = JSON.parse(line);
       } catch (error) {
-        replyError(null, -32700, `parse error: ${error.message}`);
+        send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: `parse error: ${error.message}` } });
         continue;
       }
-      Promise.resolve(handle(message)).catch((error) => {
-        log('handler failed:', error.message);
-        if (message?.id !== undefined) replyError(message.id, -32603, error.message);
-      });
+      Promise.resolve(dispatcher.handle(message))
+        .then((response) => {
+          if (response) send(response);
+        })
+        .catch((error) => {
+          log('handler failed:', error.message);
+          if (message?.id !== undefined) {
+            send({
+              jsonrpc: '2.0',
+              id: message.id,
+              error: { code: -32603, message: error.message },
+            });
+          }
+        });
     }
   });
 
   return {
-    getLastError: () => lastError,
-    close: async () => {
-      if (apiPromise) {
-        const api = await apiPromise.catch(() => null);
-        await api?.close();
-      }
-    },
+    getLastError: dispatcher.getLastError,
+    close: dispatcher.close,
   };
 }
 
-const invokedDirectly =
-  process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+const invokedDirectly = process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
 
 if (invokedDirectly) {
   let config;
