@@ -146,11 +146,7 @@ export function rawBlocked(api, method, params = {}) {
 /**
  * @param {object} options
  * @param {() => Promise<object>} options.getApi  resolves the connected API surface
- * @param {object} options.config                 feature switch: allowRaw
- */
-/**
- * @param {{getApi: () => Promise<any>, allowRaw?: boolean}} options `allowRaw`
- *   is the only switch the catalog reads; it is a flag, not a config bag.
+ * @param {boolean} [options.allowRaw=false]  the only switch the catalog reads
  */
 export function createToolCatalog({ getApi, allowRaw = false }) {
   const withApi = async (fn) => {

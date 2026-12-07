@@ -262,12 +262,13 @@ export function createNotesApi(client, { allowPurge = false } = {}) {
  * @property {string} title
  * @property {string} notebookId
  * @property {number|null} createdAt epoch seconds, as DSM reports it
- * @property {number|null} modifiedAt epoch seconds
+ * @property {number|null} updatedAt epoch seconds
  * @property {string[]} tags
  * @property {string} brief
  * @property {string} [markdown] present when the caller read the body
  * @property {string} [version]
  * @property {boolean} [encrypted]
+ * @property {boolean} [recycled] true when the note sits in the recycle bin
  * @property {boolean} [starred]
  * @property {Array<*>} [attachments]
  */

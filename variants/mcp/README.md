@@ -74,6 +74,22 @@ env = { DS_NOTE_HOST = "192.168.1.10", DS_NOTE_ACCOUNT = "dsnotes", DS_NOTE_PASS
 and environment. A native Cindy plugin (panel, settings page, no MCP needed) is
 the next adapter in this repository.
 
+**Unsloth Desktop / Unsloth Studio** — Unsloth's MCP client accepts local
+(stdio) commands and remote HTTP servers:
+
+1. Open the **MCP** dialog from the chat toolbar and choose **Add custom MCP**.
+2. In **URL or executable** enter `node`, and add the argument
+   `/absolute/path/to/ds-note-connector/variants/mcp/server.mjs`.
+3. Add `DS_NOTE_HOST`, `DS_NOTE_ACCOUNT`, `DS_NOTE_PASSWORD` (and
+   `DS_NOTE_INSECURE` when the NAS uses a self-signed certificate) as
+   environment entries.
+4. **Test connection**, then **Add server**. Enable the server toggle and the
+   **Use MCP Servers** master toggle.
+
+Local commands are disabled while **Remote access** or **LAN access** is on in
+Unsloth. In that mode run the HTTP variant (`variants/http/server.mjs`) bound to
+`127.0.0.1` and add its URL instead. See <https://unsloth.ai/docs/basics/mcp>.
+
 **QuickConnect instead of a LAN address**
 
 ```

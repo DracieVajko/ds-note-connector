@@ -5,9 +5,9 @@
   "name": "DS Note",
   "description": "Synology Note Station on your own NAS: search and read notes, write new ones from Markdown, manage notebooks, tags and tasks, and undo a bad edit from the version history. The DSM password stays in Cindy's vault.",
   "icon": "assets/icon.png",
-  "whenToUse": "Use when the user wants to work with notes on their Synology NAS: search or read a note, save a new note or checklist, append to one, list notebooks or tags, manage Note Station tasks, or restore an earlier version. Words: note, poznámka, DS Note, Note Station, Synology, notebook, checklist.",
+  "whenToUse": "Use when the user wants to work with notes on their Synology NAS: search or read a note, save a new note or checklist, append to one, list notebooks or tags, manage Note Station tasks, or restore an earlier version. Words: note, poznA!mka, DS Note, Note Station, Synology, notebook, checklist.",
   "version": "0.1.12",
-  "releaseNotes": "Follow-up to 0.1.11. Every tool now enforces its published schema, including numeric bounds, so a misspelled action or an out-of-range value is refused before a handler runs; an unknown action no longer falls through to a write. A refused redirect is reported as such, an upload is never re-posted after a transport failure, and only a connection that never opened is retried. The settings page gains a one-time code field for a 2FA account's first sign-in, cleared after a successful connection. The test double moved to tests/, the schema validator to core/schema.mjs, and the docs now match the tree.",
+  "releaseNotes": "Follow-up to 0.1.11. Every tool now enforces its published schema, including numeric bounds, so a misspelled action or an out-of-range value is refused before a handler runs; an unknown action no longer falls through to a write. A refused redirect is reported as such, an upload is never re-posted after a transport failure, and only a connection that never opened is retried. The settings page gains a one-time code field for a 2FA account's first sign-in, cleared after a successful connection. The test double moved to tests/, the schema validator to core/tools.mjs, and the docs now match the tree.",
   "entry": "main.js",
   "command": "dsnote",
   "readme": {

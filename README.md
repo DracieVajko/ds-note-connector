@@ -32,7 +32,7 @@ verification probe that proves the whole thing against a real NAS.
 | `tests/fake-nas.mjs` — a NAS that fails the same way the real one does | working |
 | `tools/probe.mjs` — the standalone live check you can run yourself | ready; the live results in `docs/VERIFIED.md` came from the plugin's tools instead |
 
-98 tests, no dependencies (`npm test`).
+108 tests, no dependencies (`npm test`).
 
 Verified live on a Synology NAS over a QuickConnect relay: login, notebooks, note
 CRUD, move, tags, version history and restore, trash and restore, image upload
@@ -60,7 +60,7 @@ core/
 variants/mcp/
   server.mjs        MCP stdio server
   README.md         client configuration for each harness
-plugin/             the native Cindy plugin (packed into plugin/ds-note-0.1.11.cindy)
+plugin/             the native Cindy plugin (packed into plugin/ds-note-0.1.12.cindy)
   ghost.json        manifest; the `tools` array is generated, never hand-edited
   main.js           sandbox brain: config, worker calls, panel channel
   node/worker.cjs   the only part that talks to the NAS (node:https, self-signed ok)
@@ -76,14 +76,14 @@ docs/
   API.md            the API, with a trust level per claim
   AUTH.md           connection modes, login, 2FA, failure modes
   VERIFIED.md       what has actually been exercised
-tests/              98 tests, node:test, no dependencies
+tests/              108 tests, node:test, no dependencies
   fake-nas.mjs      a faithful test double (also runs standalone)
 ```
 
 ## Run it
 
 ```bash
-npm test                 # 98 tests, no install needed
+npm test                 # 108 tests, no install needed
 node tests/fake-nas.mjs  # a fake NAS on :8088
 ```
 
@@ -155,8 +155,8 @@ await api.close();
 | Platform | Transport | Entry point | Auth |
 | --- | --- | --- | --- |
 | Cindy | native plugin | plugin/ | Cindy vault |
-| Claude Code / Codex / Cursor | stdio MCP | ariants/mcp/server.mjs | env vars |
+| Claude Code / Codex / Cursor | stdio MCP | variants/mcp/server.mjs | env vars |
 | ChatGPT Web | stdio via official OpenAI tunnel | integrations/chatgpt/README.md | tunnel + env vars |
-| Claude Web | Streamable HTTP | ariants/http/server.mjs | bearer token + HTTPS |
+| Claude Web | Streamable HTTP | variants/http/server.mjs | bearer token + HTTPS |
 
 See integrations/chatgpt/README.md and integrations/claude-web/README.md.

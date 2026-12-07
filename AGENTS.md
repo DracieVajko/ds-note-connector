@@ -31,7 +31,7 @@ of what has actually been tested.
 ## Commands
 
 ```bash
-npm test                        # 89 checks, node:test
+npm test                        # 108 tests, node:test
 node --check core/*.mjs         # syntax
 node tests/fake-nas.mjs 8088    # fake NAS for manual poking
 node tools/probe.mjs --help     # live verification (needs a real NAS)
