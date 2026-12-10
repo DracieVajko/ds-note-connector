@@ -1,6 +1,6 @@
 {
   "name": "ds-note-connector",
-  "version": "0.1.12",
+  "version": "0.1.13",
   "private": true,
   "type": "module",
   "description": "Synology Note Station bridge for AI agents \u2014 one core, many harnesses (Cindy plugin, MCP, CLI).",

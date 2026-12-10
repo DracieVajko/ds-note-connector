@@ -6,8 +6,8 @@
   "description": "Synology Note Station on your own NAS: search and read notes, write new ones from Markdown, manage notebooks, tags and tasks, and undo a bad edit from the version history. The DSM password stays in Cindy's vault.",
   "icon": "assets/icon.png",
   "whenToUse": "Use when the user wants to work with notes on their Synology NAS: search or read a note, save a new note or checklist, append to one, list notebooks or tags, manage Note Station tasks, or restore an earlier version. Words: note, poznA!mka, DS Note, Note Station, Synology, notebook, checklist.",
-  "version": "0.1.12",
-  "releaseNotes": "Follow-up to 0.1.11. Every tool now enforces its published schema, including numeric bounds, so a misspelled action or an out-of-range value is refused before a handler runs; an unknown action no longer falls through to a write. A refused redirect is reported as such, an upload is never re-posted after a transport failure, and only a connection that never opened is retried. The settings page gains a one-time code field for a 2FA account's first sign-in, cleared after a successful connection. The test double moved to tests/, the schema validator to core/tools.mjs, and the docs now match the tree.",
+  "version": "0.1.13",
+  "releaseNotes": "Follow-up to 0.1.12. The MCP server now frames stdio messages by their declared Content-Length instead of waiting for a blank line, so a large note no longer stalls a session. Appending to a note reuses the note already read in the same call instead of fetching it again, and the raw tool builds its response with a single pass instead of repeated string splitting, which shortens the NAS round trips on both paths.",
   "entry": "main.js",
   "command": "dsnote",
   "readme": {
