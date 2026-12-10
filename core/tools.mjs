@@ -359,7 +359,7 @@ export function createToolCatalog({ getApi, allowRaw = false }) {
           if (!args.id) throw new Error('id is required');
           const current = await api.notes.get(args.id);
           if (current.encrypt) throw new Error('This note is encrypted; nothing can be appended to it.');
-          const note = await api.notes.append({ objectId: args.id, markdown: args.markdown, heading: args.heading });
+          const note = await api.notes.append({ objectId: args.id, markdown: args.markdown, heading: args.heading, note: current });
           return normalizeNote(note);
         }),
     },

@@ -132,8 +132,10 @@ export function createNotesApi(client, { allowPurge = false } = {}) {
    * Append Markdown to the end of a note's body.
    * Reads, converts, appends, writes with the version that was read.
    */
-  async function append({ objectId, markdown, heading }) {
-    const note = await get(objectId);
+  async function append({ objectId, markdown, heading, note: prefetched }) {
+    // The tool layer already read the note to refuse encrypted ones; reuse it
+    // instead of a second NAS round trip.
+    const note = prefetched ?? (await get(objectId));
     const existingHtml = note.content ?? '';
     const addition = markdownToNoteHtml(heading ? `## ${heading}\n${markdown}` : markdown);
     const merged = `${existingHtml}${addition}`;
@@ -286,10 +288,22 @@ export function normalizeNote(note) {
   }));
   let markdown = note.encrypt ? null : noteHtmlToMarkdown(note.content ?? '');
   // A stored image carries a base64 `ref`, not a file name. Substitute the
-  // name so the body reads like something a person wrote.
-  if (markdown) {
+  // name so the body reads like something a person wrote. One regex pass
+  // instead of one full-body split/join per attachment.
+  if (markdown && attachments.length) {
+    const names = new Map();
+    let simple = true;
     for (const attachment of attachments) {
-      if (attachment.ref) markdown = markdown.split(`![${attachment.ref}]`).join(`![${attachment.name}]`);
+      if (!attachment.ref) continue;
+      if (/[\[\]]/.test(attachment.ref)) { simple = false; break; }
+      names.set(`![${attachment.ref}]`, `![${attachment.name}]`);
+    }
+    if (simple && names.size) {
+      markdown = markdown.replace(/!\[[^\]]*\]/g, (token) => names.get(token) ?? token);
+    } else {
+      for (const attachment of attachments) {
+        if (attachment.ref) markdown = markdown.split(`![${attachment.ref}]`).join(`![${attachment.name}]`);
+      }
     }
   }
   return {

@@ -133,7 +133,17 @@ export async function resolveEndpoint(config, deps = {}) {
     // wait is bounded: whatever has answered by then decides, and the rest is
     // treated as unavailable. Resolution runs once per worker lifetime.
     const deadline = config.autoDeadlineMs ?? 2500;
-    await Promise.race([Promise.all(probes), new Promise((resolve) => setTimeout(resolve, deadline))]);
+    let timer;
+    const deadlinePromise = new Promise((resolve) => {
+      timer = setTimeout(resolve, deadline);
+    });
+    try {
+      await Promise.race([Promise.all(probes), deadlinePromise]);
+    } finally {
+      // Without this the pending timer keeps the event loop alive for the full
+      // deadline even when every probe has already answered.
+      clearTimeout(timer);
+    }
 
     const tried = candidates.map((candidate, index) => ({ url: candidate.url, ok: results[index] === true }));
     const winner = candidates.find((_, index) => results[index] === true);

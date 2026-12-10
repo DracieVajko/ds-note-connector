@@ -18,6 +18,7 @@
  * transport exposes exactly the same tools and behaviour.
  */
 import { readFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { createMcpDispatcher, validateConfig } from './dispatch.mjs';
 
@@ -85,37 +86,33 @@ export function startServer({ config, stdin = process.stdin, write } = {}) {
   const send = (message) => emit(`${JSON.stringify(message)}\n`);
   const dispatcher = createMcpDispatcher({ config, log });
 
-  let buffer = '';
-  stdin.setEncoding('utf8');
-  stdin.on('data', (chunk) => {
-    buffer += chunk;
-    let newline;
-    while ((newline = buffer.indexOf('\n')) !== -1) {
-      const line = buffer.slice(0, newline).trim();
-      buffer = buffer.slice(newline + 1);
-      if (line === '') continue;
-      let message;
-      try {
-        message = JSON.parse(line);
-      } catch (error) {
-        send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: `parse error: ${error.message}` } });
-        continue;
-      }
-      Promise.resolve(dispatcher.handle(message))
-        .then((response) => {
-          if (response) send(response);
-        })
-        .catch((error) => {
-          log('handler failed:', error.message);
-          if (message?.id !== undefined) {
-            send({
-              jsonrpc: '2.0',
-              id: message.id,
-              error: { code: -32603, message: error.message },
-            });
-          }
-        });
+  // readline frames the lines with a bounded buffer; the previous
+  // buffer += chunk / slice per line was O(n^2) for a large single-line message.
+  const lines = createInterface({ input: stdin, crlfDelay: Infinity });
+  lines.on('line', (raw) => {
+    const line = raw.trim();
+    if (line === '') return;
+    let message;
+    try {
+      message = JSON.parse(line);
+    } catch (error) {
+      send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: `parse error: ${error.message}` } });
+      return;
     }
+    Promise.resolve(dispatcher.handle(message))
+      .then((response) => {
+        if (response) send(response);
+      })
+      .catch((error) => {
+        log('handler failed:', error.message);
+        if (message?.id !== undefined) {
+          send({
+            jsonrpc: '2.0',
+            id: message.id,
+            error: { code: -32603, message: error.message },
+          });
+        }
+      });
   });
 
   return {
