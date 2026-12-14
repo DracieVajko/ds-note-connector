@@ -174,6 +174,7 @@ test('every published handler runs and reaches its resource method', async () =>
     ['dsnote_restore_note', { id: 'n1' }],
     ['dsnote_tags', {}],
     ['dsnote_tags', { noteId: 'n1' }],
+    ['dsnote_tags', { action: 'create', name: 'Work' }],
     ['dsnote_todos', { action: 'list' }],
     ['dsnote_todos', { action: 'create', title: 'task', comment: 'why' }],
     ['dsnote_todos', { action: 'update', id: 't1', done: true }],
@@ -189,4 +190,6 @@ test('every published handler runs and reaches its resource method', async () =>
   assert.equal(todoCreate.args[0].comment, 'why', 'the comment reaches the resource layer');
   const versionRestore = api.sent.find((entry) => entry.name === 'versions.restore');
   assert.equal(versionRestore.args[1], 'v1');
+  const tagCreate = api.sent.find((entry) => entry.name === 'tags.create');
+  assert.equal(tagCreate.args[0], 'Work', 'the tag name reaches the resource layer');
 });

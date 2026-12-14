@@ -6,7 +6,7 @@
   "description": "Synology Note Station on your own NAS: search and read notes, write new ones from Markdown, manage notebooks, tags and tasks, and undo a bad edit from the version history. The DSM password stays in Cindy's vault.",
   "icon": "assets/icon.png",
   "whenToUse": "Use when the user wants to work with notes on their Synology NAS: search or read a note, save a new note or checklist, append to one, list notebooks or tags, manage Note Station tasks, or restore an earlier version. Words: note, poznA!mka, DS Note, Note Station, Synology, notebook, checklist.",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "releaseNotes": "Follow-up to 0.1.12. The MCP server now frames stdio messages by their declared Content-Length instead of waiting for a blank line, so a large note no longer stalls a session. Appending to a note reuses the note already read in the same call instead of fetching it again, and the raw tool builds its response with a single pass instead of repeated string splitting, which shortens the NAS round trips on both paths.",
   "entry": "main.js",
   "command": "dsnote",
@@ -282,10 +282,22 @@
     },
     {
       "name": "dsnote_tags",
-      "description": "List tags — List every tag with the notes that carry it. Note Station stores tags asymmetrically: they read as \"Name@uid\" but are written as plain names, and a note list never includes them.",
+      "description": "List or create tags — List every tag with the notes that carry it, or create a new tag. Note Station stores tags asymmetrically: they read as \"Name@uid\" but are written as plain names, and a note list never includes them. Note Station’s public Tag API exposes list and create; deleting or renaming a tag must be done in DSM.",
       "parameters": {
         "type": "object",
         "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "create"
+            ],
+            "default": "list"
+          },
+          "name": {
+            "type": "string",
+            "description": "Tag name to create (plain name, not an id)."
+          },
           "noteId": {
             "type": "string",
             "description": "Return only the tags carried by this note."

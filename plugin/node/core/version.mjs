@@ -5,4 +5,4 @@
  * the plugin manifest, package.json, and the MCP server's `serverInfo`. A test
  * compares all three.
  */
-export const VERSION = '0.1.13';
+export const VERSION = '0.1.14';

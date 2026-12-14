@@ -438,27 +438,39 @@ export function createToolCatalog({ getApi, allowRaw = false }) {
 
     {
       name: 'dsnote_tags',
-      title: 'List tags',
+      title: 'List or create tags',
       description:
-        'List every tag with the notes that carry it. Note Station stores tags asymmetrically: they read as ' +
-        '"Name@uid" but are written as plain names, and a note list never includes them.',
+        'List every tag with the notes that carry it, or create a new tag. Note Station stores tags asymmetrically: ' +
+        'they read as "Name@uid" but are written as plain names, and a note list never includes them. ' +
+        'Note Station\u2019s public Tag API exposes list and create; deleting or renaming a tag must be done in DSM.',
       inputSchema: {
         type: 'object',
         properties: {
+          action: { type: 'string', enum: ['list', 'create'], default: 'list' },
+          name: { type: 'string', description: 'Tag name to create (plain name, not an id).' },
           noteId: { type: 'string', description: 'Return only the tags carried by this note.' },
         },
         additionalProperties: false,
       },
       handler: async (args) =>
         withApi(async (api) => {
-          if (args.noteId) {
-            const note = await api.notes.get(args.noteId);
-            return { tags: note.tag ?? [] };
+          const action = args.action ?? 'list';
+          if (action === 'list') {
+            if (args.noteId) {
+              const note = await api.notes.get(args.noteId);
+              return { tags: note.tag ?? [] };
+            }
+            const tags = await api.tags.list();
+            return {
+              tags: tags.map((tag) => ({ name: tag.title, noteCount: tag.noteIds.length, noteIds: tag.noteIds })),
+            };
           }
-          const tags = await api.tags.list();
-          return {
-            tags: tags.map((tag) => ({ name: tag.title, noteCount: tag.noteIds.length, noteIds: tag.noteIds })),
-          };
+          if (action === 'create') {
+            if (!args.name) throw new Error('name is required to create a tag');
+            const tag = await api.tags.create(args.name);
+            return { tag };
+          }
+          throw new Error(`action must be "list" or "create", got "${action}"`);
         }),
     },
 
