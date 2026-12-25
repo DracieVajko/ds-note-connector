@@ -333,9 +333,11 @@ export function buildMultipart(fields, files = []) {
     push(String(value));
     push('\r\n');
   }
+  // A file name comes from disk; a quote or a line break in it would end the header.
+  const quoted = (value) => String(value).replace(/[\r\n]/g, ' ').replace(/"/g, '%22');
   for (const file of files) {
     push(
-      `--${boundary}\r\nContent-Disposition: form-data; name="${file.name}"; filename="${file.filename}"\r\n` +
+      `--${boundary}\r\nContent-Disposition: form-data; name="${quoted(file.name)}"; filename="${quoted(file.filename)}"\r\n` +
         `Content-Type: ${file.contentType ?? 'application/octet-stream'}\r\n\r\n`,
     );
     chunks.push(Buffer.isBuffer(file.data) ? file.data : Buffer.from(file.data));

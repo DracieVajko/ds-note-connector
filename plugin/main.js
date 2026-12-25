@@ -48,7 +48,6 @@ function workerConfig(kv) {
     // and confirmed. The MCP server already forwards both; the plugin must too,
     // or those accounts can only ever fail to log in here.
     otpCode: kv.otpCode || undefined,
-    deviceId: kv.deviceId || undefined,
     deviceName: kv.deviceName || undefined,
     timeoutMs: Number(kv.timeoutMs) > 0 ? Number(kv.timeoutMs) : undefined,
   };
@@ -65,6 +64,22 @@ function workerConfig(kv) {
     config.quickConnectId = kv.quickConnectId || '';
   }
   return config;
+}
+
+/**
+ * A one-time code worked: keep the device token in the vault and drop the code,
+ * which DSM will not accept twice.
+ */
+async function rememberDevice(token) {
+  try {
+    const saved = await fetch('/secrets/dsm_device_token', { method: 'PUT', body: JSON.stringify({ value: token }) });
+    if (!saved.ok) return;
+    const { otpCode, ...rest } = await readConfig();
+    if (!rest.account) return;
+    await fetch('/kv', { method: 'PUT', body: JSON.stringify({ ...rest, deviceTrusted: true }) });
+  } catch (error) {
+    console.warn(`[ds-note] the trusted-device token could not be saved: ${error?.message ?? error}`);
+  }
 }
 
 /* -------------------------------------------------------------- worker --- */
@@ -95,7 +110,14 @@ async function callWorker(tool, args, callId) {
   }
   let response;
   try {
-    response = await cindy.node.request(request);
+    if (kv.deviceTrusted === true && !config.otpCode) {
+      response = await cindy.node.request({ ...request, method: 'note/call-trusted' });
+    }
+    // The device token is gone from the vault: go on without it, and DSM says
+    // whether it wants a new code.
+    if (!response || (!response.ok && response.errorCode === 'PERMISSION_DENIED')) {
+      response = await cindy.node.request(request);
+    }
   } catch (error) {
     return { ok: false, error: error?.message || 'the local worker did not answer', kind: 'WorkerError' };
   }
@@ -107,6 +129,12 @@ async function callWorker(tool, args, callId) {
     };
   }
   const outcome = response.result ?? { ok: false, error: 'the worker returned no result', kind: 'WorkerError' };
+
+  if (outcome?.deviceToken) {
+    const token = outcome.deviceToken;
+    delete outcome.deviceToken; // never reaches the panel or the agent
+    await rememberDevice(token);
+  }
 
   // The certificate fingerprint is for the panel and the settings page, which
   // are the user looking at their own NAS. An agent has no use for it, and a

@@ -42,10 +42,11 @@ whichever way you reach it.
      Certificate verification is on by default. A self-signed certificate fails
      until you either export it from DSM and point **Certificate file exported
      from DSM** at it (best: real chain verification against that one
-     certificate), or tick **accept a self-signed certificate** — which the page
+     certificate), or choose **Accept any certificate** — which the page
      warns about, because the NAS's identity is then not verified at all.
    - **QuickConnect ID** — just the ID; the plugin finds the best route.
-3. Enter the DSM account and save the password.
+3. Enter the DSM account and save the password. A two-factor account also needs
+   its one-time code, once; after that the plugin signs in as a trusted device.
 4. Open the panel; it shows the endpoint it used and how many notebooks and
    notes it found.
 
@@ -64,7 +65,7 @@ account can open Note Station in a browser.
 
 `dsnote_status` · `dsnote_notebooks` · `dsnote_search` · `dsnote_list_notes` ·
 `dsnote_get_note` · `dsnote_create_note` · `dsnote_update_note` ·
-`dsnote_append_note` · `dsnote_trash_note` · `dsnote_restore_note` ·
+`dsnote_append_note` · `dsnote_attach_image` · `dsnote_trash_note` · `dsnote_restore_note` ·
 `dsnote_tags` · `dsnote_todos` · `dsnote_versions` · `dsnote_raw` (only when
 enabled in settings)
 

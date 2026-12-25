@@ -13,6 +13,10 @@ const { channel, call } = globalThis.dsNoteBrain;
 
 let notebooks = [];
 let searchTimer = null;
+// Answers can arrive out of order; only the newest request may draw.
+let listRequest = 0;
+let noteRequest = 0;
+let lastNoteId = null;
 
 /* ------------------------------------------------------------ rendering --- */
 
@@ -150,11 +154,14 @@ function renderList(notes) {
   }
   for (const note of notes) {
     const item = document.createElement('li');
-    item.dataset.id = note.id;
-    item.innerHTML = `<span class="when">${escapeHtml(formatWhen(note.updatedAt))}</span>
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.dataset.id = note.id;
+    open.innerHTML = `<span class="when">${escapeHtml(formatWhen(note.updatedAt))}</span>
       <span class="title">${escapeHtml(note.title || 'Untitled')}</span>
       <span class="snippet">${escapeHtml(note.brief || '')}</span>`;
-    item.addEventListener('click', () => openNote(note.id));
+    open.addEventListener('click', () => openNote(note.id));
+    item.append(open);
     list.append(item);
   }
 }
@@ -203,29 +210,36 @@ async function loadNotebooks() {
 async function loadNotes() {
   const query = $('search').value.trim();
   const notebookId = $('notebook').value;
+  const request = ++listRequest;
   try {
-    if (query) {
-      const result = await call('dsnote_search', { query, limit: 50 });
-      renderList(result.notes || []);
-      return;
-    }
-    const result = await call('dsnote_list_notes', { notebookId: notebookId || undefined, limit: 100 });
-    renderList(result.notes || []);
+    const result = query
+      ? await call('dsnote_search', { query, limit: 200 })
+      : await call('dsnote_list_notes', { notebookId: notebookId || undefined, limit: 100 });
+    if (request !== listRequest) return;
+    // Note Station searches every notebook; the picker narrows what it found.
+    const notes = result.notes || [];
+    renderList(query && notebookId ? notes.filter((note) => note.notebookId === notebookId) : notes);
   } catch (error) {
+    if (request !== listRequest) return;
     renderList([]);
     setStatus(error.message, 'error');
   }
 }
 
 async function openNote(id) {
+  const request = ++noteRequest;
+  lastNoteId = id;
+  $('empty').hidden = true;
   $('detail').hidden = false;
   $('list').hidden = true;
   $('detail-title').textContent = 'Loading…';
   $('detail-body').innerHTML = '';
   $('detail-tags').innerHTML = '';
   $('detail-meta').textContent = '';
+  $('detail-title').focus();
   try {
     const note = await call('dsnote_get_note', { id });
+    if (request !== noteRequest) return;
     $('detail-title').textContent = note.title || 'Untitled';
     $('detail-meta').textContent = [
       formatWhen(note.updatedAt),
@@ -241,14 +255,18 @@ async function openNote(id) {
       ? '<p class="empty">This note is encrypted. Its body cannot be read through the API.</p>'
       : renderMarkdown(note.markdown || '');
   } catch (error) {
+    if (request !== noteRequest) return;
     $('detail-title').textContent = 'Could not open the note';
     $('detail-body').innerHTML = `<p class="empty">${escapeHtml(error.message)}</p>`;
   }
 }
 
 function showList() {
+  noteRequest += 1;
   $('detail').hidden = true;
   $('list').hidden = false;
+  $('empty').hidden = $('list').children.length > 0;
+  $('list').querySelector(`button[data-id="${CSS.escape(lastNoteId ?? '')}"]`)?.focus();
 }
 
 async function saveComposer() {
@@ -293,9 +311,16 @@ async function refreshAll() {
 
 $('refresh').addEventListener('click', refreshAll);
 $('back').addEventListener('click', showList);
-$('notebook').addEventListener('change', loadNotes);
+$('notebook').addEventListener('change', () => {
+  showList();
+  loadNotes();
+});
 $('search').addEventListener('input', () => {
   clearTimeout(searchTimer);
+  if (!$('detail').hidden) {
+    $('detail').hidden = true;
+    $('list').hidden = false;
+  }
   searchTimer = setTimeout(loadNotes, 300);
 });
 $('new').addEventListener('click', () => {
@@ -305,6 +330,7 @@ $('new').addEventListener('click', () => {
 $('composer-cancel').addEventListener('click', () => {
   $('composer').hidden = true;
   $('composer-status').textContent = '';
+  $('new').focus();
 });
 $('composer-save').addEventListener('click', saveComposer);
 

@@ -40,16 +40,16 @@ const CERT_WARNINGS = {
 function setStatus(text, tone) {
   const status = $('status');
   status.textContent = text;
-  status.style.color = tone === 'error' ? 'var(--danger, #b3261e)' : '';
+  status.dataset.tone = tone ?? '';
 }
 
 /* --------------------------------------------------------- certificate --- */
 
 function applyCertMode() {
   const mode = $('certMode').value;
-  $('cert-name-field').style.display = mode === 'name' ? 'flex' : 'none';
-  $('cert-file-field').style.display = mode === 'file' ? 'flex' : 'none';
-  $('cert-pin-field').style.display = mode === 'pin' ? 'flex' : 'none';
+  $('cert-name-field').hidden = !(mode === 'name');
+  $('cert-file-field').hidden = !(mode === 'file');
+  $('cert-pin-field').hidden = !(mode === 'pin');
   $('cert-hint').textContent = CERT_HINTS[mode] ?? '';
   const warning = CERT_WARNINGS[mode];
   $('cert-warning').hidden = !warning;
@@ -71,23 +71,27 @@ function applyMode() {
   const mode = $('mode').value;
   const isDirect = mode === 'direct';
   const isAuto = mode === 'auto';
-  $('direct-fields').style.display = isDirect ? 'flex' : 'none';
-  $('auto-fields').style.display = isAuto ? 'block' : 'none';
-  $('port-row').style.display = isAuto ? 'flex' : 'none';
-  $('https-row').style.display = isDirect || isAuto ? 'flex' : 'none';
-  $('quickconnect-fields').style.display = isDirect ? 'none' : 'block';
+  $('direct-fields').hidden = !(isDirect);
+  $('auto-fields').hidden = !(isAuto);
+  $('port-row').hidden = !(isAuto);
+  $('https-row').hidden = !(isDirect || isAuto);
+  $('quickconnect-fields').hidden = isDirect;
 }
 
 /* ---------------------------------------------------------------- load --- */
 
-async function loadConfig() {
-  let config = {};
+async function readKv() {
   try {
     const response = await fetch('/kv');
-    config = response.ok ? await response.json() : {};
+    const value = response.ok ? await response.json() : {};
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   } catch {
-    config = {};
+    return {};
   }
+}
+
+async function loadConfig() {
+  const config = await readKv();
 
   $('mode').value = ['auto', 'direct', 'quickconnect', 'portal'].includes(config.mode)
     ? config.mode
@@ -228,6 +232,11 @@ async function saveConfig() {
   }
 
   try {
+    // The page shows only some of the stored keys: a write must keep the rest.
+    // A trusted device belongs to one account, so another account drops it.
+    const current = await readKv();
+    for (const key of ['deviceName', 'timeoutMs']) if (current[key] !== undefined) config[key] = current[key];
+    if (current.deviceTrusted && current.account === config.account) config.deviceTrusted = true;
     const response = await fetch('/kv', { method: 'PUT', body: JSON.stringify(config) });
     if (!response.ok) {
       setStatus(`Could not save (HTTP ${response.status}).`, 'error');
@@ -247,8 +256,7 @@ async function saveConfig() {
 function showTest(headline, detail, tone) {
   $('test-result').hidden = false;
   $('test-headline').textContent = headline;
-  $('test-headline').style.color =
-    tone === 'error' ? 'var(--danger, #b3261e)' : 'var(--success, #2e7d32)';
+  $('test-headline').dataset.tone = tone ?? '';
   $('test-detail').textContent = detail || '';
 }
 
@@ -284,18 +292,15 @@ async function testConnection() {
         (status.session?.csrfToken ? '' : ' · warning: no CSRF token, writes will fail'),
       'ok',
     );
-    // The one-time code is single-use and must not linger in the settings.
-    if ($('otpCode')?.value.trim()) {
+    // The brain has already swapped the used code for a trusted-device token.
+    if ($('otpCode').value.trim()) {
       $('otpCode').value = '';
-      try {
-        const current = await (await fetch('/kv')).json();
-        await fetch('/kv', {
-          method: 'PUT',
-          body: JSON.stringify({ ...current, otpCode: null }),
-        });
+      const { otpCode, deviceTrusted, ...rest } = await readKv();
+      if (deviceTrusted) {
         $('otp-state').textContent = 'Code used and cleared. DSM now trusts this device.';
-      } catch {
-        $('otp-state').textContent = 'Connected, but the one-time code could not be cleared. Remove it from /kv.';
+      } else {
+        await fetch('/kv', { method: 'PUT', body: JSON.stringify(rest) });
+        $('otp-state').textContent = 'Connected, and the code is cleared. This DSM sent no trusted-device token, so it may ask for a new code later.';
       }
     }
   } catch (error) {

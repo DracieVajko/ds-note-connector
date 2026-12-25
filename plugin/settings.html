@@ -1,71 +1,62 @@
 <!doctype html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DS Note settings</title>
-<body style="margin:0;padding:12px;font:13px/1.5 system-ui,sans-serif;color:inherit">
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-    <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 240px">
-      <span>Connection</span>
-      <select id="mode" style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit">
-        <option value="auto">Auto — try my addresses, then QuickConnect</option>
-        <option value="direct">Direct — one address</option>
-        <option value="quickconnect">QuickConnect ID — let Synology find it</option>
-        <option value="portal">QuickConnect portal — force the portal</option>
-      </select>
-    </label>
-  </div>
+<link rel="stylesheet" href="/settings.css">
+</head>
+<body>
+  <label class="field">
+    <span>Connection</span>
+    <select id="mode">
+      <option value="auto">Auto — try my addresses, then QuickConnect</option>
+      <option value="direct">Direct — one address</option>
+      <option value="quickconnect">QuickConnect ID — let Synology find it</option>
+      <option value="portal">QuickConnect portal — force the portal</option>
+    </select>
+  </label>
 
-  <div id="auto-fields" style="display:none;margin-bottom:8px">
-    <label style="display:flex;flex-direction:column;gap:4px">
+  <div id="auto-fields" hidden>
+    <label class="field">
       <span>Addresses to try, in order (one per line)</span>
-      <textarea id="hosts" rows="4" placeholder="192.168.1.10&#10;100.64.0.5&#10;nas.example.com"
-                style="padding:6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit;font-family:ui-monospace,monospace;font-size:12px;resize:vertical"></textarea>
+      <textarea id="hosts" class="mono" rows="4" placeholder="192.168.1.10&#10;100.64.0.5&#10;nas.example.com" aria-describedby="hosts-help"></textarea>
     </label>
-    <p style="margin:6px 0 0;opacity:.7;font-size:12px">
+    <p class="note" id="hosts-help">
       Each is probed with the certificate settings below; the first that answers wins. If none do, the
       QuickConnect ID is used.
     </p>
   </div>
 
-  <div id="direct-fields" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-    <label style="display:flex;flex-direction:column;gap:4px;flex:3 1 200px">
+  <div id="direct-fields" class="row">
+    <label class="field grow">
       <span>NAS address</span>
-      <input id="host" placeholder="192.168.1.10 or nas.example.com" autocomplete="off"
-             style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit">
+      <input id="host" placeholder="192.168.1.10 or nas.example.com" autocomplete="off" spellcheck="false">
     </label>
-    <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 90px">
+    <label class="field port">
       <span>Port</span>
-      <input id="port" type="number" min="1" max="65535" placeholder="5001"
-             style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit">
+      <input id="port" type="number" min="1" max="65535" placeholder="5001">
     </label>
   </div>
 
-  <div id="port-row" style="display:none;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-    <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 90px;max-width:120px">
-      <span>Port</span>
-      <input id="port-auto" type="number" min="1" max="65535" placeholder="5001"
-             style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit">
-    </label>
-  </div>
+  <label id="port-row" class="field port" hidden>
+    <span>Port</span>
+    <input id="port-auto" type="number" min="1" max="65535" placeholder="5001">
+  </label>
 
-  <div id="https-row" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:8px">
-    <label style="display:flex;align-items:center;gap:6px"><input id="https" type="checkbox"> Use HTTPS</label>
-  </div>
+  <label id="https-row" class="check"><input id="https" type="checkbox"> Use HTTPS</label>
 
-  <div id="quickconnect-fields" style="display:none;margin-bottom:8px">
-    <label style="display:flex;flex-direction:column;gap:4px">
-      <span>QuickConnect ID</span>
-      <input id="quickConnectId" placeholder="mynas" autocomplete="off"
-             style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit">
-    </label>
-  </div>
+  <label id="quickconnect-fields" class="field" hidden>
+    <span>QuickConnect ID</span>
+    <input id="quickConnectId" placeholder="mynas" autocomplete="off" spellcheck="false">
+  </label>
 
-  <details id="cert-box" style="margin-bottom:10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff)">
-    <summary style="cursor:pointer;font-weight:600">Certificate and connection security</summary>
-
-    <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
-      <label style="display:flex;flex-direction:column;gap:4px">
+  <details id="cert-box" class="card">
+    <summary>Certificate and connection security</summary>
+    <div class="stack">
+      <label class="field">
         <span>How should the NAS certificate be checked?</span>
-        <select id="certMode" style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit">
+        <select id="certMode" aria-describedby="cert-hint">
           <option value="verify">Verify normally — the NAS has a real certificate</option>
           <option value="name">Verify by certificate name — reached by IP or VPN address</option>
           <option value="file">Verify against an exported certificate file</option>
@@ -74,93 +65,81 @@
         </select>
       </label>
 
-      <label id="cert-name-field" style="display:none;flex-direction:column;gap:4px">
+      <label id="cert-name-field" class="field" hidden>
         <span>Certificate name</span>
-        <input id="certificateName" placeholder="nas.example.com" autocomplete="off"
-               style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit;font-size:12px">
+        <input id="certificateName" placeholder="nas.example.com" autocomplete="off" spellcheck="false">
       </label>
 
-      <label id="cert-file-field" style="display:none;flex-direction:column;gap:4px">
+      <label id="cert-file-field" class="field" hidden>
         <span>Certificate file exported from DSM</span>
-        <input id="certificate" placeholder="C:\Users\me\Downloads\nas.crt"
-               style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit;font-size:12px">
+        <input id="certificate" placeholder="C:\Users\me\Downloads\nas.crt" spellcheck="false">
       </label>
 
-      <label id="cert-pin-field" style="display:none;flex-direction:column;gap:4px">
+      <label id="cert-pin-field" class="field" hidden>
         <span>Certificate fingerprint (SHA-256)</span>
-        <input id="certificateFingerprint" placeholder="AB:CD:EF:…"
-               style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit;font-size:12px;font-family:ui-monospace,monospace">
+        <input id="certificateFingerprint" class="mono" placeholder="AB:CD:EF:…" spellcheck="false">
       </label>
 
-      <p id="cert-hint" style="margin:0;opacity:.72;font-size:12px"></p>
-      <p id="cert-warning" hidden
-         style="margin:0;padding:8px 10px;border-radius:6px;border:1px solid var(--warning,#b26a00);color:var(--warning,#b26a00);font-size:12px;line-height:1.45"></p>
+      <p id="cert-hint" class="note"></p>
+      <p id="cert-warning" class="warning" role="alert" hidden></p>
     </div>
   </details>
 
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-    <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 200px">
-      <span>DSM account</span>
-      <input id="account" autocomplete="off" spellcheck="false"
-             style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit">
-    </label>
+  <label class="field">
+    <span>DSM account</span>
+    <input id="account" autocomplete="off" spellcheck="false">
+  </label>
+
+  <div>
+    <div class="row">
+      <label class="field grow">
+        <span>DSM password</span>
+        <input id="password" type="password" autocomplete="new-password" placeholder="leave empty to keep the saved one" aria-describedby="password-state">
+      </label>
+      <button id="save-password" type="button">Save password</button>
+    </div>
+    <p id="password-state" class="note" role="status"></p>
   </div>
 
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:4px">
-    <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 200px">
-      <span>DSM password</span>
-      <input id="password" type="password" autocomplete="new-password" placeholder="leave empty to keep the saved one"
-             style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit">
-    </label>
-    <button id="save-password" type="button"
-            style="padding:6px 10px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit;cursor:pointer">Save password</button>
-  </div>
-  <p id="password-state" style="margin:0 0 10px;opacity:.75"></p>
-
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:4px">
-    <label style="display:flex;flex-direction:column;gap:4px;flex:1 1 200px">
+  <div>
+    <label class="field">
       <span>One-time code (only for a 2FA account's first sign-in)</span>
-      <input id="otpCode" autocomplete="one-time-code" inputmode="numeric" placeholder="leave empty unless DSM asks"
-             style="padding:5px 6px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit">
+      <input id="otpCode" autocomplete="one-time-code" inputmode="numeric" placeholder="leave empty unless DSM asks" aria-describedby="otp-state">
     </label>
-  </div>
-  <p id="otp-state" style="margin:0 0 10px;opacity:.75">DSM accepts the code once, then remembers this device; the plugin clears it after a successful connection.</p>
-
-  <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px">
-    <label style="display:flex;align-items:center;gap:6px"><input id="allowRaw" type="checkbox"> Expose the raw API tool (debugging)</label>
+    <p id="otp-state" class="note">DSM accepts the code once. After that the plugin keeps a trusted-device token in Cindy's vault and signs in without a code.</p>
   </div>
 
-  <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
-    <button id="save" type="button"
-            style="padding:6px 12px;border-radius:6px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff);color:inherit;cursor:pointer">Save</button>
-    <button id="test" type="button"
-            style="padding:6px 12px;border-radius:6px;border:1px solid var(--accent,#2f6f4e);background:var(--accent,#2f6f4e);color:var(--accent-fg,#fff);cursor:pointer">Save &amp; test</button>
-    <span id="status" style="opacity:.8"></span>
+  <label class="check"><input id="allowRaw" type="checkbox"> Expose the raw API tool (debugging)</label>
+
+  <div class="row actions">
+    <button id="save" type="button">Save</button>
+    <button id="test" type="button" class="primary">Save &amp; test</button>
+    <span id="status" role="status"></span>
   </div>
 
-  <div id="test-result" hidden
-       style="margin-bottom:10px;padding:8px 10px;border-radius:8px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff)">
-    <div id="test-headline" style="font-weight:600;margin-bottom:2px"></div>
-    <div id="test-detail" style="opacity:.75"></div>
+  <div id="test-result" class="card" role="status" hidden>
+    <div id="test-headline" class="heading"></div>
+    <div id="test-detail" class="note"></div>
   </div>
 
-  <div style="margin:0;padding:10px 12px;border-radius:8px;border:1px solid var(--border-default,#e4e4e0);background:var(--surface,#fff)">
-    <div style="font-weight:600;margin-bottom:6px">Making this harder to attack</div>
-    <ul style="margin:0;padding-left:18px;line-height:1.6">
+  <section class="card">
+    <h2 class="heading">Making this harder to attack</h2>
+    <ul>
       <li>A DSM user whose <b>only</b> permission is Note Station, with a password used nowhere else.</li>
-      <li>Two-factor on that account. The plugin never asks for the code again on a trusted device.</li>
+      <li>Two-factor on that account. The code is asked for once, on the first sign-in.</li>
       <li>Verify the certificate — by name or by file — so the plugin trusts one certificate, not
           whatever answers on that address.</li>
       <li>QuickConnect relay traffic passes through Synology and cannot be certificate-verified. A LAN
           or VPN route keeps the exchange between you and the NAS.</li>
     </ul>
-    <p style="margin:8px 0 0;opacity:.75">
+    <p class="note">
       The password itself has to reach the local worker at login — DSM has no app-specific password or
       OAuth for third-party clients. The worker keeps it in memory only, hands it to no one, and the
       agent never sees it.
     </p>
-  </div>
+  </section>
 
   <script src="/brain-rpc.js"></script>
   <script src="/settings.js"></script>
 </body>
+</html>

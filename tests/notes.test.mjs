@@ -310,3 +310,18 @@ test('an image is uploaded through the multipart set path', async (t) => {
   assert.equal(view.attachments[0].name, 'shot.png');
   assert.ok(view.markdown.includes('![shot.png]'), 'the body reads with the file name, not a ref');
 });
+
+test('only a real image can be attached, whatever its name says', async (t) => {
+  const nas = await startFakeNas();
+  t.after(() => nas.close());
+  const api = await connect(nas);
+  t.after(() => api.close());
+  const { writeFileSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const file = join(mkdtempSync(join(tmpdir(), 'dsnote-img-')), 'id_rsa.png');
+  writeFileSync(file, 'not an image');
+  const [notebook] = await api.notebooks.list();
+  const note = await api.notes.create({ title: 'x', notebookId: notebook.id });
+  await assert.rejects(() => api.notes.attachImage({ objectId: note.object_id, filePath: file }), /is not a PNG/);
+});

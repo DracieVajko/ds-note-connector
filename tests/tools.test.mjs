@@ -193,3 +193,18 @@ test('every published handler runs and reaches its resource method', async () =>
   const tagCreate = api.sent.find((entry) => entry.name === 'tags.create');
   assert.equal(tagCreate.args[0], 'Work', 'the tag name reaches the resource layer');
 });
+
+test('the raw guard is not fooled by spelling and stays inside Note Station', () => {
+  assert.ok(rawBlocked('syno.notestation.NOTE', 'Delete', { recycle: false }));
+  assert.ok(rawBlocked(' SYNO.NoteStation.Notebook ', 'DELETE', {}));
+  assert.ok(rawBlocked('SYNO.NoteStation.Note', 'empty_recycle', {}));
+  assert.ok(rawBlocked('SYNO.Core.User', 'list', {}));
+});
+
+test('an unreadable due date is refused before anything is written', async () => {
+  const api = fullApi();
+  const catalog = createToolCatalog({ getApi: async () => api });
+  const outcome = await catalog.invoke('dsnote_todos', { action: 'create', title: 'x', dueDate: 'next week' });
+  assert.equal(outcome.ok, false);
+  assert.match(outcome.error, /not an ISO date/);
+});

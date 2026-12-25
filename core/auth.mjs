@@ -140,7 +140,7 @@ export class AuthSession {
     if (flavor === 'portal') await this.#bootstrapPortal();
 
     const params = buildLoginParams(
-      { ...this.credentials, deviceId: this.credentials.deviceId ?? this.#deviceId },
+      { ...this.credentials, deviceId: this.#deviceId ?? this.credentials.deviceId },
       flavor,
     );
     const url = flavor === 'portal' ? corePath(this.endpoint) : coreAuthPath(this.endpoint);
@@ -163,7 +163,15 @@ export class AuthSession {
     this.#sid = envelope.data?.sid ?? this.jar.get('id') ?? null;
     this.#synotoken = envelope.data?.synotoken ?? null;
     const did = envelope.data?.did ?? envelope.data?.device_id ?? envelope.data?.device_token;
-    if (did) this.#deviceId = did;
+    if (did) {
+      this.#deviceId = did;
+      if (this.credentials.otpCode) {
+        // The code is single use. These credentials are shared with the session
+        // a reconnect creates, so the next login must present the device token.
+        this.credentials.deviceId = did;
+        this.credentials.otpCode = undefined;
+      }
+    }
 
     if (!this.#sid) {
       throw new DsmError('DSM login succeeded but returned no session id', {

@@ -111,7 +111,7 @@ captured traffic in `docs/API.md` and fails the same way a real NAS does.
 | A pin alone accepts a self-signed certificate (no "accept anything" flag needed) | pass |
 | A supplied certificate: chain verified, hostname mismatch tolerated, a different certificate refused | pass |
 
-Test command: `npm test` (67 checks, no dependencies).
+Test command: `npm test` (no dependencies).
 
 ## What the plugin still has not proven
 
@@ -123,6 +123,6 @@ are UI paths, and they are the next thing to look at by hand.
 
 ## Multi-platform adapters (unverified live)
 
-- Streamable HTTP adapter added under ariants/http/ with bearer auth, origin/host validation, sessions, request limits and timeouts. Covered by automated tests (protocol/security) using local fakes.
+- Streamable HTTP adapter added under `variants/http/` with bearer auth, origin/host validation, sessions, request limits and timeouts. Covered by automated tests (protocol/security) using local fakes.
 - ChatGPT Web integration documented under integrations/chatgpt/ using the official openai/tunnel-client. No live tunnel or ChatGPT Web verification performed.
 - Claude Web integration documented under integrations/claude-web/. No public HTTPS endpoint or live Claude Web verification performed.

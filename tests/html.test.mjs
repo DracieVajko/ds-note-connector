@@ -86,3 +86,26 @@ test('brief is plain text, short, and free of markup', () => {
 test('round-trip check flags a tag outside the allowlist', () => {
   assert.equal(checkRoundTrip('<div><marquee>hi</marquee></div>').ok, false);
 });
+
+test('special characters survive any number of round trips', () => {
+  for (const source of ['a & b < c > d "e"', '`x < y && z`', 'literal &lt; stays', '**R&D**']) {
+    const html = markdownToNoteHtml(source);
+    assert.ok(!html.includes('&amp;lt;') || source.includes('&lt;'), html);
+    const once = noteHtmlToMarkdown(html);
+    assert.equal(once, source);
+    assert.equal(markdownToNoteHtml(once), html);
+  }
+  assert.equal(noteHtmlToMarkdown('<div>it&#39;s 5&nbsp;&euro; &#x2013; ok</div>'), "it's 5 € – ok");
+});
+
+test('a link with a scheme that can run code stays plain text', () => {
+  for (const url of ['javascript:alert(1)', 'data:text/html,x', 'vbscript:x', 'JaVaScript:x']) {
+    assert.ok(!markdownToNoteHtml(`[x](${url})`).includes('<a '), url);
+  }
+  assert.ok(markdownToNoteHtml('[x](https://example.com/?a=1&b=2)').includes('href="https://example.com/?a=1&amp;b=2"'));
+});
+
+test('header cells of a table written elsewhere are read', () => {
+  const html = '<table><tr><th>A</th><th>B</th></tr><tr><td>1</td><td>2</td></tr></table>';
+  assert.equal(noteHtmlToMarkdown(html).trim(), '| A | B |\n| --- | --- |\n| 1 | 2 |');
+});

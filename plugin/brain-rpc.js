@@ -22,7 +22,7 @@
 
   async function wake() {
     try {
-      await fetch('cindy-ghost://ds-note/wake');
+      await fetch('/wake');
     } catch {
       // Not fatal: the brain may already be running, and the resend loop
       // covers the rest.

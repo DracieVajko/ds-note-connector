@@ -5,9 +5,9 @@
   "name": "DS Note",
   "description": "Synology Note Station on your own NAS: search and read notes, write new ones from Markdown, manage notebooks, tags and tasks, and undo a bad edit from the version history. The DSM password stays in Cindy's vault.",
   "icon": "assets/icon.png",
-  "whenToUse": "Use when the user wants to work with notes on their Synology NAS: search or read a note, save a new note or checklist, append to one, list notebooks or tags, manage Note Station tasks, or restore an earlier version. Words: note, poznA!mka, DS Note, Note Station, Synology, notebook, checklist.",
-  "version": "0.1.14",
-  "releaseNotes": "Follow-up to 0.1.12. The MCP server now frames stdio messages by their declared Content-Length instead of waiting for a blank line, so a large note no longer stalls a session. Appending to a note reuses the note already read in the same call instead of fetching it again, and the raw tool builds its response with a single pass instead of repeated string splitting, which shortens the NAS round trips on both paths.",
+  "whenToUse": "Use when the user wants to work with notes on their Synology NAS: search or read a note, save a new note or checklist, append to one, list notebooks or tags, manage Note Station tasks, or restore an earlier version. Words: note, poznámka, DS Note, Note Station, Synology, notebook, checklist.",
+  "version": "0.1.15",
+  "releaseNotes": "Characters such as &, < and quotes are read and written correctly; before, editing a note could store them as codes like &amp;. A two-factor account needs its one-time code only once: the trusted-device token is kept in Cindy's vault. Tables with header cells keep their first row, only real image files can be attached, and links with unsafe schemes stay plain text. Notes in the panel can be opened with the keyboard, and hidden parts of the panel stay hidden.",
   "entry": "main.js",
   "command": "dsnote",
   "readme": {
@@ -154,7 +154,7 @@
     },
     {
       "name": "dsnote_update_note",
-      "description": "Update a note — Replace a note body and/or change its title, tags or star. Reads the current version first, so an edit made on another device in the meantime is refused with a conflict instead of being overwritten. Only the fields you pass are changed.",
+      "description": "Update a note — Replace a note body and/or change its title, tags or notebook. Reads the current version first, so an edit made on another device in the meantime is refused with a conflict instead of being overwritten. Only the fields you pass are changed.",
       "parameters": {
         "type": "object",
         "properties": {
@@ -419,7 +419,16 @@
         "label": "DSM password",
         "hint": "Password of the DSM user that only has Note Station access. Stored by Cindy and handed only to this plugin's local worker.",
         "methods": [
-          "note/call"
+          "note/call",
+          "note/call-trusted"
+        ]
+      },
+      {
+        "key": "dsm_device_token",
+        "label": "DSM trusted-device token",
+        "hint": "Saved by the plugin after a successful two-factor sign-in. You never type it.",
+        "methods": [
+          "note/call-trusted"
         ]
       }
     ]

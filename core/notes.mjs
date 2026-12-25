@@ -39,6 +39,17 @@ function asArray(value) {
   return Array.isArray(value) ? value : [value];
 }
 
+/** The image type the file's first bytes announce, or null. */
+export function sniffImageType(data) {
+  const head = data.subarray(0, 12).toString('latin1');
+  if (head.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png';
+  if (head.startsWith('\xff\xd8\xff')) return 'image/jpeg';
+  if (/^GIF8[79]a/.test(head)) return 'image/gif';
+  if (head.startsWith('RIFF') && head.slice(8) === 'WEBP') return 'image/webp';
+  if (head.startsWith('BM')) return 'image/bmp';
+  return null;
+}
+
 export function createNotesApi(client, { allowPurge = false } = {}) {
 
   async function list({ notebookId, offset = 0, limit = 50, sortBy = 'mtime', sortDirection = 'desc', recycle = false, archive = false } = {}) {
@@ -195,6 +206,10 @@ export function createNotesApi(client, { allowPurge = false } = {}) {
     if (!info.isFile()) throw new Error(`${filePath} is not a file`);
     const data = await readFile(filePath);
     const fileName = basename(filePath);
+    // Decided by content, not by name: this must not become a way to copy an
+    // arbitrary local file (a key, a password database) into a shared note.
+    const imageType = sniffImageType(data);
+    if (!imageType) throw new Error(`${fileName} is not a PNG, JPEG, GIF, WebP or BMP image`);
     const ref = Buffer.from(`${Date.now()}${fileName}`).toString('base64');
 
     const note = await get(objectId);
@@ -225,27 +240,12 @@ export function createNotesApi(client, { allowPurge = false } = {}) {
         {
           name: fileName,
           filename: fileName,
-          contentType: contentType ?? guessContentType(fileName),
+          contentType: contentType ?? imageType,
           data,
         },
       ],
     });
     return { ref, fileName, bytes: data.length, response: result };
-  }
-
-  function guessContentType(fileName) {
-    const ext = String(fileName).toLowerCase().split('.').pop();
-    return (
-      {
-        png: 'image/png',
-        jpg: 'image/jpeg',
-        jpeg: 'image/jpeg',
-        gif: 'image/gif',
-        webp: 'image/webp',
-        pdf: 'application/pdf',
-        txt: 'text/plain',
-      }[ext] ?? 'application/octet-stream'
-    );
   }
 
   return { list, get, create, set, append, trash, restore, purge, attachImage };

@@ -61,7 +61,11 @@ test('the worker entry is CommonJS and imports the vendored core', () => {
 test('the DSM password is a node secret binding, not a kv value', () => {
   const binding = manifest.node.secretBindings.find((entry) => entry.key === 'dsm_password');
   assert.ok(binding, 'dsm_password is bound to the worker');
-  assert.deepEqual(binding.methods, ['note/call']);
+  assert.deepEqual(binding.methods, ['note/call', 'note/call-trusted']);
+  // The trusted-device token must be bound to its own method: the host prompts
+  // for a missing secret, and an account without two-factor never has one.
+  const device = manifest.node.secretBindings.find((entry) => entry.key === 'dsm_device_token');
+  assert.deepEqual(device.methods, ['note/call-trusted']);
 
   const settings = readFileSync(join(PLUGIN, 'settings.js'), 'utf8');
   assert.ok(settings.includes("fetch(`/secrets/${PASSWORD_KEY}`"), 'the password goes to /secrets');
@@ -147,4 +151,14 @@ test('the probe does not disable certificate verification on its own', () => {
   const probe = readFileSync(join(ROOT, 'tools', 'probe.mjs'), 'utf8');
   assert.ok(probe.includes('allowSelfSigned: args.insecure === true'));
   assert.ok(!probe.includes('args.insecure ??'), 'never guess from the host shape');
+});
+
+test('the pages keep hidden parts hidden and keyboard focus visible', () => {
+  for (const [html, css] of [['panel.html', 'panel.css'], ['settings.html', 'settings.css']]) {
+    const page = readFileSync(join(PLUGIN, html), 'utf8');
+    const style = readFileSync(join(PLUGIN, css), 'utf8');
+    assert.ok(!/\sstyle="/.test(page), `${html} keeps its styles in ${css}`);
+    assert.match(style, /\[hidden\] \{ display: none !important; \}/, `${css}: display rules must not defeat hidden`);
+    assert.match(style, /:focus-visible/, `${css}: keyboard focus must be visible`);
+  }
 });

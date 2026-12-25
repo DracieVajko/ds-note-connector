@@ -42,6 +42,7 @@ function keyFor(config) {
   return JSON.stringify([
     config.mode ?? 'direct',
     config.host ?? '',
+    config.hosts ?? [],
     config.port ?? '',
     config.https ?? '',
     config.quickConnectId ?? '',
@@ -79,7 +80,7 @@ async function core() {
  * the new one leaks into error text.
  */
 async function ensureRedactor(config) {
-  const nextKey = JSON.stringify([config.password ?? '', config.quickConnectId ?? '', config.host ?? '', config.account ?? '']);
+  const nextKey = JSON.stringify([config.password ?? '', config.quickConnectId ?? '', config.host ?? '', config.hosts ?? [], config.certificateName ?? '', config.account ?? '']);
   if (!redactor || redactorKey !== nextKey) {
     const { redactorForConfig } = await import('./core/redact.mjs');
     redactor = redactorForConfig(config);
@@ -152,10 +153,16 @@ async function dropSession() {
 async function handle(request) {
   const { id, method, params } = request;
 
-  if (method === 'note/call') {
+  // `note/call-trusted` is the same call for a two-factor account whose device
+  // token is in the vault; it is separate because the host asks the user for any
+  // bound secret that is missing, and most accounts have no such token.
+  if (method === 'note/call' || method === 'note/call-trusted') {
     const config = { ...(params?.config ?? {}) };
     const password = request.cindy?.secrets?.dsm_password;
     if (password) config.password = password;
+    const deviceToken = request.cindy?.secrets?.dsm_device_token;
+    if (deviceToken) config.deviceId = deviceToken;
+    const usedOtp = Boolean(config.otpCode);
     config.allowRaw = Boolean(config.allowRaw);
     config.allowPurge = Boolean(config.allowPurge);
 
@@ -187,7 +194,11 @@ async function handle(request) {
 
     const tools = await catalog();
     const outcome = await tools.invoke(params?.tool, params?.args ?? {});
-    reply({ jsonrpc: '2.0', id, result: await redactOutcome(outcome) });
+    const result = await redactOutcome(outcome);
+    // After a one-time-code login the brain moves this token to the vault, so
+    // the next worker start does not need another code.
+    const trusted = usedOtp && apiPromise ? await apiPromise.then((api) => api.session.deviceId, () => null) : null;
+    reply({ jsonrpc: '2.0', id, result: trusted ? { ...result, deviceToken: trusted } : result });
     return;
   }
 

@@ -34,15 +34,24 @@ function escapeHtml(text) {
   return String(text).replace(/[&<>"]/g, (char) => ESCAPE[char]);
 }
 
+const NAMED_ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ',
+  ndash: '–', mdash: '—', hellip: '…', laquo: '«', raquo: '»', bdquo: '„', ldquo: '“', rdquo: '”',
+  lsquo: '‘', rsquo: '’', bull: '•', middot: '·', deg: '°', euro: '€', copy: '©', reg: '®', times: '×',
+};
+
 function unescapeHtml(text) {
-  return String(text)
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&');
+  // One pass, so `&amp;lt;` decodes to `&lt;` and not on to `<`.
+  return String(text).replace(/&(?:#(\d+)|#x([\da-f]+)|([a-z]+));/gi, (entity, decimal, hex, name) => {
+    if (name) return NAMED_ENTITIES[name] ?? entity;
+    const code = decimal ? Number(decimal) : Number.parseInt(hex, 16);
+    if (code === 160) return ' ';
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+  });
 }
+
+/** Schemes a note link may use. Anything else, `javascript:` first, stays plain text. */
+const SAFE_LINK = /^(?:https?:|mailto:|tel:|synologydrive:|notestation:|\/|#)/i;
 
 export function checkboxHtml(checked) {
   const cls = checked ? `${CHECKBOX_CLASS} ${CHECKBOX_CHECKED_CLASS}` : CHECKBOX_CLASS;
@@ -62,15 +71,16 @@ function renderInline(text) {
     return `\u0000CODE${codeSpans.length - 1}\u0000`;
   });
   out = out
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>')
-    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2">$1</a>')
+    .replace(/!?\[([^\]]*)\]\(([^)\s]+)\)/g, (source, label, url) =>
+      SAFE_LINK.test(url) ? `<a href="${url}">${label || url}</a>` : source,
+    )
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
     .replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<i>$2</i>')
     .replace(/(^|[\s(])_([^_\n]+)_/g, '$1<i>$2</i>')
     .replace(/~~([^~]+)~~/g, '<span style="text-decoration: line-through">$1</span>');
   out = out.replace(/\u0000CODE(\d+)\u0000/g, (_, index) => {
-    const code = codeSpans[Number(index)];
-    return `<span style="font-family: monospace">${escapeHtml(code)}</span>`;
+    const code = codeSpans[Number(index)]; // escaped with the rest of the line
+    return `<span style="font-family: monospace">${code}</span>`;
   });
   return out;
 }
@@ -303,7 +313,7 @@ function renderNodes(nodes, context = {}) {
 
 /** Raw text of a node tree, for code blocks where whitespace matters. */
 function rawText(node) {
-  if (node.tag === '#text') return node.text;
+  if (node.tag === '#text') return unescapeHtml(node.text);
   if (node.tag === 'br') return '\n';
   return (node.children ?? []).map(rawText).join('');
 }
@@ -315,7 +325,7 @@ function renderListItem(node, context, listTag, index) {
 }
 
 function renderNode(node, context) {
-  if (node.tag === '#text') return node.text.replace(/\s+/g, ' ');
+  if (node.tag === '#text') return unescapeHtml(node.text.replace(/\s+/g, ' '));
 
   switch (node.tag) {
     case 'br':
@@ -407,7 +417,8 @@ function renderNode(node, context) {
     case 'tbody':
     case 'tr':
       return renderNodes(node.children, context);
-    case 'td': {
+    case 'td':
+    case 'th': {
       const inner = renderNodes(node.children, context).trim().replace(/\n+/g, ' ');
       return `| ${inner} `;
     }
@@ -422,7 +433,7 @@ function renderTable(table) {
     for (const child of node.children ?? []) {
       if (child.tag === 'tr') {
         const cells = (child.children ?? [])
-          .filter((cell) => cell.tag === 'td')
+          .filter((cell) => cell.tag === 'td' || cell.tag === 'th')
           .map((cell) => renderNodes(cell.children, {}).trim().replace(/\n+/g, ' '));
         if (cells.length > 0) rows.push(cells);
       } else if (child.children) {

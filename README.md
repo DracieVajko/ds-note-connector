@@ -32,7 +32,7 @@ verification probe that proves the whole thing against a real NAS.
 | `tests/fake-nas.mjs` — a NAS that fails the same way the real one does | working |
 | `tools/probe.mjs` — the standalone live check you can run yourself | ready; the live results in `docs/VERIFIED.md` came from the plugin's tools instead |
 
-108 tests, no dependencies (`npm test`).
+No dependencies; run the tests with `npm test`.
 
 Verified live on a Synology NAS over a QuickConnect relay: login, notebooks, note
 CRUD, move, tags, version history and restore, trash and restore, image upload
@@ -60,7 +60,7 @@ core/
 variants/mcp/
   server.mjs        MCP stdio server
   README.md         client configuration for each harness
-plugin/             the native Cindy plugin (packed into plugin/ds-note-0.1.12.cindy)
+plugin/             the native Cindy plugin (packed by tools/package_plugin.py)
   ghost.json        manifest; the `tools` array is generated, never hand-edited
   main.js           sandbox brain: config, worker calls, panel channel
   node/worker.cjs   the only part that talks to the NAS (node:https, self-signed ok)
@@ -72,18 +72,19 @@ tools/
   probe.mjs         live verification
   sync-core.mjs     vendor core/ into the plugin package
   gen-manifest.mjs  generate ghost.json tools from the catalog
+  package_plugin.py build dist/ds-note-<version>.cindy
 docs/
   API.md            the API, with a trust level per claim
   AUTH.md           connection modes, login, 2FA, failure modes
   VERIFIED.md       what has actually been exercised
-tests/              108 tests, node:test, no dependencies
+tests/              node:test, no dependencies
   fake-nas.mjs      a faithful test double (also runs standalone)
 ```
 
 ## Run it
 
 ```bash
-npm test                 # 108 tests, no install needed
+npm test                 # no install needed
 node tests/fake-nas.mjs  # a fake NAS on :8088
 ```
 
@@ -100,7 +101,13 @@ node tools/sync-core.mjs     # vendor core/ into the package
 node tools/gen-manifest.mjs  # regenerate ghost.json tools from the catalog
 ```
 
-Then pack `plugin/` with Cindy's plugin tooling. The manifest, the vendored
+Then pack it (Python 3, no dependencies):
+
+```bash
+python tools/package_plugin.py plugin   # writes dist/ds-note-<version>.cindy
+```
+
+CI builds the same file on every push and attaches it to the GitHub release of a `v*` tag. The manifest, the vendored
 core and the skill frontmatter are all checked by `npm test`, so they cannot
 drift apart silently.
 

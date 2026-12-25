@@ -19,9 +19,11 @@ admin account.
 
 ## 1. Cindy plugin
 
-The plugin lives in `plugin/`. Pack and install it with Cindy's plugin tooling
-(`ghost_forge_pack` then `ghost_forge_install`), or import the built
-`plugin/ds-note-*.cindy`.
+Download `ds-note-<version>.cindy` from the repository's
+[Releases](https://github.com/DracieVajko/ds-note-connector/releases) page, if the
+version you want has one, and import that file in Cindy's plugin settings. To
+build it yourself, run `python tools/package_plugin.py plugin`; the file lands in
+`dist/`. It is not signed, so Cindy shows it as unverified.
 
 Then, in the plugin's settings:
 
@@ -31,21 +33,23 @@ Then, in the plugin's settings:
    `QuickConnect ID` remain for pinning it to one route.
 2. **Port** — `5001` (HTTPS) or `5000` (HTTP).
    Certificate verification is on by default. If the NAS uses a self-signed
-   certificate the connection will fail with an explanation; tick **accept a
-   self-signed certificate** only then, and read the warning it shows — the
+   certificate the connection will fail with an explanation; choose **Accept any
+   certificate** only then, and read the warning it shows — the
    password goes to an address whose identity is no longer checked. A hostname
    with a real certificate avoids the trade-off.
 3. **DSM account**.
-4. **Save password** — it goes to Cindy's vault, never to the plugin's config.
-5. **Save & test** — prints the DSM version, the route it used and the note
+4. **One-time code** — only for a two-factor account, only once. The plugin then
+   keeps DSM's trusted-device token in Cindy's vault.
+5. **Save password** — it goes to Cindy's vault, never to the plugin's config.
+6. **Save & test** — prints the DSM version, the route it used and the note
    count, or the exact error.
-6. Recommended: export the NAS certificate from DSM and point **Certificate
+7. Recommended: export the NAS certificate from DSM and point **Certificate
    file exported from DSM** at it. The connection is then verified against that
    certificate with normal verification on. If exporting is inconvenient, copy
    the fingerprint the panel shows into the field next to it instead.
 
-The password is handed only to this plugin's local worker, and only for the one
-method that talks to the NAS. The panel never sees it, and neither does the
+The password is handed only to this plugin's local worker, and only for the
+calls that talk to the NAS. The panel never sees it, and neither does the
 model.
 
 ## 2. MCP server
@@ -101,7 +105,7 @@ await api.close();
 ## Check it before trusting it
 
 ```bash
-npm test                        # 67 checks, no dependencies
+npm test                        # no dependencies
 node tools/probe.mjs --host 192.168.1.10 --account dsnotes
 node tools/probe.mjs --quickconnect mynas --account dsnotes --write
 ```

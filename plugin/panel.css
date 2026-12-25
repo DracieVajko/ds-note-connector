@@ -6,17 +6,33 @@
  * host can put this in a narrow right sidebar, a maximised window or a
  * detached one.
  */
+:root {
+  color-scheme: light dark;
+  --s-panel: var(--panel-bg, var(--surface, light-dark(#f7f7f5, #1e1e1c)));
+  --s-surface: var(--surface, light-dark(#fff, #262624));
+  --s-hover: var(--surface-hover, light-dark(#eeeeea, #33332f));
+  --s-text: var(--text-primary, light-dark(#1a1a1a, #ececea));
+  --s-muted: var(--text-secondary, light-dark(#5c5c58, #b4b4ae));
+  --s-border: var(--border-default, light-dark(#e4e4e0, #3c3c38));
+  --s-accent: var(--accent, light-dark(#2f6f4e, #7cc39c));
+  --s-accent-fg: var(--accent-fg, light-dark(#fff, #10201a));
+  --s-danger: var(--danger, light-dark(#b3261e, #f28b82));
+}
+
 * {
   box-sizing: border-box;
   min-width: 0;
 }
 
+/* `display: flex` below would otherwise win over the hidden attribute. */
+[hidden] { display: none !important; }
+
 body {
   margin: 0;
   padding: 10px 12px 18px;
   font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
-  color: var(--text-primary, #1a1a1a);
-  background: var(--panel-bg, var(--surface, #f7f7f5));
+  color: var(--s-text);
+  background: var(--s-panel);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -38,7 +54,7 @@ body {
 }
 
 .dot[data-state="ok"] { background: var(--success, #2e7d32); }
-.dot[data-state="error"] { background: var(--danger, #b3261e); }
+.dot[data-state="error"] { background: var(--s-danger); }
 .dot[data-state="busy"] { background: var(--warning, #b26a00); }
 
 .status {
@@ -46,26 +62,27 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  opacity: 0.8;
+  color: var(--s-muted);
 }
 
 button {
   font: inherit;
   cursor: pointer;
   border-radius: 6px;
-  border: 1px solid var(--border-default, #e4e4e0);
-  background: var(--surface, #fff);
+  border: 1px solid var(--s-border);
+  background: var(--s-surface);
   color: inherit;
   padding: 4px 9px;
 }
 
+button { flex: none; }
 button:hover { border-color: var(--border-strong, #cfcfc8); }
 button:disabled { opacity: 0.5; cursor: default; }
 
 button.primary {
-  background: var(--accent, #2f6f4e);
-  border-color: var(--accent, #2f6f4e);
-  color: var(--accent-fg, #fff);
+  background: var(--s-accent);
+  border-color: var(--s-accent);
+  color: var(--s-accent-fg);
 }
 
 button.ghost { background: transparent; }
@@ -78,15 +95,24 @@ textarea {
   width: 100%;
   padding: 5px 7px;
   border-radius: 6px;
-  border: 1px solid var(--border-default, #e4e4e0);
-  background: var(--surface, #fff);
+  border: 1px solid var(--s-border);
+  background: var(--s-surface);
 }
 
-input:focus,
-select:focus,
-textarea:focus {
-  outline: 2px solid var(--accent, #2f6f4e);
-  outline-offset: -1px;
+::placeholder { color: var(--s-muted); opacity: 1; }
+
+:is(input, select, textarea, button, a):focus-visible {
+  outline: 2px solid var(--s-accent);
+  outline-offset: 1px;
+}
+
+.certificate {
+  margin: 0;
+  font: 10px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace;
+  color: var(--s-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 textarea {
@@ -109,7 +135,7 @@ textarea {
 }
 
 .count {
-  opacity: 0.65;
+  color: var(--s-muted);
   font-variant-numeric: tabular-nums;
 }
 
@@ -118,9 +144,9 @@ textarea {
   flex-direction: column;
   gap: 6px;
   padding: 8px;
-  border: 1px solid var(--border-default, #e4e4e0);
+  border: 1px solid var(--s-border);
   border-radius: 8px;
-  background: var(--surface, #fff);
+  background: var(--s-surface);
 }
 
 .composer-actions {
@@ -130,7 +156,7 @@ textarea {
   flex-wrap: wrap;
 }
 
-.hint { opacity: 0.7; }
+.hint { color: var(--s-muted); }
 
 .list {
   list-style: none;
@@ -143,16 +169,18 @@ textarea {
   flex: 1 1 auto;
 }
 
-.list li {
+.list button {
+  display: block;
+  width: 100%;
+  text-align: left;
   padding: 7px 8px;
-  border-radius: 6px;
-  cursor: pointer;
-  border: 1px solid transparent;
+  background: transparent;
+  border-color: transparent;
 }
 
-.list li:hover {
-  background: var(--surface-hover, rgba(0, 0, 0, 0.04));
-  border-color: var(--border-default, #e4e4e0);
+.list button:hover {
+  background: var(--s-hover);
+  border-color: var(--s-border);
 }
 
 .list .title {
@@ -165,7 +193,7 @@ textarea {
 
 .list .snippet {
   display: block;
-  opacity: 0.7;
+  color: var(--s-muted);
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -175,7 +203,7 @@ textarea {
 .list .when {
   float: right;
   font-size: 11px;
-  opacity: 0.55;
+  color: var(--s-muted);
   font-variant-numeric: tabular-nums;
   margin-left: 8px;
 }
@@ -195,11 +223,14 @@ textarea {
 
 .detail-meta {
   font-size: 11px;
-  opacity: 0.6;
+  color: var(--s-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Focused by script when a note opens, so a screen reader starts there. */
+.detail h1:focus { outline: none; }
 
 .detail h1 {
   font-size: 16px;
@@ -217,8 +248,7 @@ textarea {
   font-size: 11px;
   padding: 1px 7px;
   border-radius: 999px;
-  background: var(--surface-hover, rgba(0, 0, 0, 0.06));
-  opacity: 0.85;
+  background: var(--s-hover);
 }
 
 .body {
@@ -238,24 +268,20 @@ textarea {
 
 .body ul, .body ol { margin: 4px 0; padding-left: 20px; }
 .body li { margin: 2px 0; }
-.body hr { border: 0; border-top: 1px solid var(--border-default, #e4e4e0); margin: 10px 0; }
+.body hr { border: 0; border-top: 1px solid var(--s-border); margin: 10px 0; }
 .body code {
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 12px;
-  background: var(--surface-hover, rgba(0, 0, 0, 0.06));
+  background: var(--s-hover);
   padding: 1px 4px;
   border-radius: 4px;
 }
-.body a { color: var(--accent, #2f6f4e); }
+.body a { color: var(--s-accent); }
 .body .task { display: block; }
 .body table { border-collapse: collapse; font-size: 12px; }
-.body td, .body th { border: 1px solid var(--border-default, #e4e4e0); padding: 3px 6px; }
+.body td, .body th { border: 1px solid var(--s-border); padding: 3px 6px; }
 
 .empty {
   margin: 8px 0;
-  opacity: 0.7;
-}
-
-@media (max-width: 380px) {
-  .list .when { display: none; }
+  color: var(--s-muted);
 }

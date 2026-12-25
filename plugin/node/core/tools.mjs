@@ -128,13 +128,22 @@ export function rawBlocked(api, method, params = {}) {
   // and 0/"false" reach the NAS the same way. null and '' are in the set
   // because the encoder drops them, leaving the same flagless delete.
   const permanent = 'recycle' in params ? PERMANENT.has(params.recycle) : true;
-  if (api === 'SYNO.NoteStation.Note' && method === 'delete' && permanent) {
+  // The NAS may accept another spelling of the same name; the guard must not care.
+  const target = String(api).trim().toLowerCase();
+  const verb = String(method).trim().toLowerCase();
+  if (!target.startsWith('syno.notestation.')) {
+    return 'Refused: this tool only calls SYNO.NoteStation.* APIs, not the rest of DSM.';
+  }
+  if (/^(?:purge|empty|clear|destroy)/.test(verb)) {
+    return `Refused: ${verb} can remove notes permanently. Do that in DSM, where the user sees what disappears.`;
+  }
+  if (target === 'syno.notestation.note' && verb === 'delete' && permanent) {
     return (
       'Refused: this would delete the note permanently. Notes can only be moved to the recycle bin from ' +
       'here; empty the bin in DSM if permanent removal is really intended.'
     );
   }
-  if (api === 'SYNO.NoteStation.Notebook' && method === 'delete') {
+  if (target === 'syno.notestation.notebook' && verb === 'delete') {
     return (
       'Refused: deleting a notebook removes the notes inside it. Do that in DSM, where the user can see ' +
       'what is about to be deleted.'
@@ -304,7 +313,7 @@ export function createToolCatalog({ getApi, allowRaw = false }) {
       name: 'dsnote_update_note',
       title: 'Update a note',
       description:
-        'Replace a note body and/or change its title, tags or star. Reads the current version first, so an edit made ' +
+        'Replace a note body and/or change its title, tags or notebook. Reads the current version first, so an edit made ' +
         'on another device in the meantime is refused with a conflict instead of being overwritten. ' +
         'Only the fields you pass are changed.',
       inputSchema: {
@@ -497,6 +506,7 @@ export function createToolCatalog({ getApi, allowRaw = false }) {
         withApi(async (api) => {
           const action = args.action ?? 'list';
           const due = args.dueDate ? Math.floor(new Date(args.dueDate).getTime() / 1000) : undefined;
+          if (Number.isNaN(due)) throw new Error(`dueDate "${args.dueDate}" is not an ISO date such as 2026-05-31`);
           if (action === 'list') {
             const result = await api.todos.list({ limit: 100 });
             return { total: result.total, todos: result.todos };

@@ -20,10 +20,15 @@ JSON file with the same keys).
 | `DS_NOTE_PORT` | DSM port, default `5001` |
 | `DS_NOTE_HTTPS` | `true` (default) or `false` |
 | `DS_NOTE_URL` | Alternative to host/port, e.g. `https://nas.example.com:5001` |
+| `DS_NOTE_HOSTS` | Several addresses separated by commas; the first that answers wins, with QuickConnect as the fallback |
 | `DS_NOTE_QUICKCONNECT` | QuickConnect ID — use instead of host/port when the NAS is not directly reachable |
 | `DS_NOTE_INSECURE` | `1` to accept a self-signed certificate. Off by default, including for a bare IP; set it explicitly |
+| `DS_NOTE_CERTIFICATE_NAME` | Verify the certificate against this name when you connect by IP or VPN address |
+| `DS_NOTE_CERTIFICATE` | Path to the certificate exported from DSM; the chain is verified against it |
 | `DS_NOTE_OTP` | Two-factor code, when the account has no trusted device yet |
 | `DS_NOTE_DEVICE_ID` | A previously issued device token, so the OTP is not asked again |
+| `DS_NOTE_DEVICE_NAME` | Name DSM shows for this device, default `DS Note Connector` |
+| `DS_NOTE_MODE` | `portal`, together with `DS_NOTE_QUICKCONNECT`, forces the QuickConnect portal. Not needed otherwise |
 | `DS_NOTE_TIMEOUT` | Request timeout in ms, default `20000` |
 | `DS_NOTE_ALLOW_PURGE` | `1` enables `purge()` for code that embeds `core/`; no tool exposes permanent deletion, so it grants nothing to an agent call |
 | `DS_NOTE_ALLOW_RAW` | `1` to expose the `dsnote_raw` debug tool. Off by default |
@@ -71,8 +76,8 @@ env = { DS_NOTE_HOST = "192.168.1.10", DS_NOTE_ACCOUNT = "dsnotes", DS_NOTE_PASS
 ```
 
 **Cindy** — add it as an MCP server in Cindy's settings with the same command
-and environment. A native Cindy plugin (panel, settings page, no MCP needed) is
-the next adapter in this repository.
+and environment. The native Cindy plugin in `../../plugin` needs no MCP and adds a
+panel and a settings page.
 
 **Unsloth Desktop / Unsloth Studio** — Unsloth's MCP client accepts local
 (stdio) commands and remote HTTP servers:
@@ -111,6 +116,7 @@ prefers a direct route over the relay. See [docs/AUTH.md](../../docs/AUTH.md).
 | `dsnote_create_note` | Create from Markdown in a specific notebook |
 | `dsnote_update_note` | Replace body/title/tags, version-checked |
 | `dsnote_append_note` | Add to the end without touching what is there |
+| `dsnote_attach_image` | Add a PNG, JPEG, GIF, WebP or BMP file from this computer to a note |
 | `dsnote_trash_note` | Move to the recycle bin (soft) |
 | `dsnote_restore_note` | Bring it back |
 | `dsnote_tags` | Tags, or one note's tags |
@@ -129,7 +135,7 @@ prefers a direct route over the relay. See [docs/AUTH.md](../../docs/AUTH.md).
 ## Try it without a NAS
 
 ```bash
-node tools/fake-nas.mjs 8088     # in one terminal
+node tests/fake-nas.mjs 8088     # in one terminal
 
 DS_NOTE_HOST=127.0.0.1 DS_NOTE_PORT=8088 DS_NOTE_HTTPS=false \
 DS_NOTE_ACCOUNT=tester DS_NOTE_PASSWORD=secret \

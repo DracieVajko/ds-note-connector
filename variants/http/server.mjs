@@ -295,6 +295,13 @@ export function createHttpServer({ config, httpConfig, logger = log }) {
       sendJson(response, 403, { error: 'origin not allowed' });
       return;
     }
+    if (request.headers.origin !== undefined) {
+      // The origin passed the allowlist above. A browser client also needs to be
+      // told so, and to be allowed to read the session id it must send back.
+      response.setHeader('Access-Control-Allow-Origin', request.headers.origin);
+      response.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id');
+      response.setHeader('Vary', 'Origin');
+    }
 
     const url = new URL(request.url ?? '/', 'http://localhost');
     if (url.pathname === '/healthz' && request.method === 'GET') {

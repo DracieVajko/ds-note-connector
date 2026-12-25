@@ -125,6 +125,6 @@ export function createRedactor({ always = [], inErrors = [] } = {}) {
 export function redactorForConfig(config = {}) {
   return createRedactor({
     always: [config.password, config.quickConnectId].filter(Boolean),
-    inErrors: [config.host, config.account].filter(Boolean),
+    inErrors: [config.host, ...(config.hosts ?? []), config.certificateName, config.account].filter(Boolean),
   });
 }

@@ -64,7 +64,7 @@ export function configFromEnv(env = process.env) {
     config.https = env.DS_NOTE_HTTPS === undefined ? true : bool(env.DS_NOTE_HTTPS, true);
     config.quickConnectId = env.DS_NOTE_QUICKCONNECT || undefined;
   } else if (env.DS_NOTE_QUICKCONNECT) {
-    config.mode = 'quickconnect';
+    config.mode = env.DS_NOTE_MODE === 'portal' ? 'portal' : 'quickconnect';
     config.quickConnectId = env.DS_NOTE_QUICKCONNECT;
   } else if (env.DS_NOTE_URL) {
     const url = new URL(env.DS_NOTE_URL);
@@ -88,6 +88,7 @@ export function startServer({ config, stdin = process.stdin, write } = {}) {
 
   // readline frames the lines with a bounded buffer; the previous
   // buffer += chunk / slice per line was O(n^2) for a large single-line message.
+  const pending = new Set();
   const lines = createInterface({ input: stdin, crlfDelay: Infinity });
   lines.on('line', (raw) => {
     const line = raw.trim();
@@ -99,7 +100,7 @@ export function startServer({ config, stdin = process.stdin, write } = {}) {
       send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: `parse error: ${error.message}` } });
       return;
     }
-    Promise.resolve(dispatcher.handle(message))
+    const work = Promise.resolve(dispatcher.handle(message))
       .then((response) => {
         if (response) send(response);
       })
@@ -112,11 +113,15 @@ export function startServer({ config, stdin = process.stdin, write } = {}) {
             error: { code: -32603, message: error.message },
           });
         }
-      });
+      })
+      .finally(() => pending.delete(work));
+    pending.add(work);
   });
 
   return {
     getLastError: dispatcher.getLastError,
+    /** Resolves when every request read so far has been answered. */
+    idle: () => Promise.all(pending),
     close: dispatcher.close,
   };
 }
@@ -133,6 +138,9 @@ if (invokedDirectly) {
   }
   const server = startServer({ config });
   process.stdin.on('end', () => {
-    server.close().finally(() => process.exit(0));
+    server
+      .idle()
+      .then(() => server.close())
+      .finally(() => process.exit(0));
   });
 }
